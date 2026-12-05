@@ -1,0 +1,42 @@
+name: データベースを止めない呼びかけ
+
+# Supabase の無料の契約は、しばらく使われないとデータベースを自動で止める（2026-12 に一度止まった）。
+# 3日に1回、献立の表を1行だけ読みに行き、使われている状態を保つ。書き込みはしない。
+# 公開の画面と同じ接続先と公開用の鍵（Secrets）だけを使う。中身は記録に出さない（応答の番号だけを見る）。
+# 失敗した時は、この実行が赤い×になり GitHub から失敗のメールが届く（人が見る）。
+on:
+  schedule:
+    - cron: '17 21 */3 * *'   # 日本時間で3日に1回の朝6時17分
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-keepalive
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    name: 献立の表を1行読む
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 読みに行く（3回まで試す）
+        env:
+          URL: ${{ secrets.VITE_SUPABASE_URL }}
+          KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$URL" ] || [ -z "$KEY" ]; then
+            echo "接続先か鍵が登録されていません"; exit 1
+          fi
+          for i in 1 2 3; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 \
+              -H "apikey: $KEY" -H "Authorization: Bearer $KEY" \
+              "$URL/rest/v1/daily_menus?select=id&limit=1" || echo 000)
+            echo "試み${i}: 応答 ${code}"
+            case "$code" in 2*) exit 0 ;; esac
+            sleep 20
+          done
+          echo "3回とも読めませんでした。Supabase の画面でデータベースが止まっていないか確かめてください"
+          exit 1
