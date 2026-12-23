@@ -5,9 +5,11 @@ import { rebaseReport } from '../src/lib/reportRebase'
 
 let dbValue: any = null
 const written: any[] = []
+let master = 0
+let slow = 0 // 通信にかかる時間（ミリ秒）
 let holdAuto: { release: () => void } | null = null
 vi.mock('../src/lib/daily', () => ({
-  fetchReportColumn: vi.fn(async () => (dbValue == null ? null : JSON.parse(JSON.stringify(dbValue)))),
+  fetchReportColumn: vi.fn(async () => (slow && (await new Promise((r) => setTimeout(r, slow))), dbValue == null ? null : JSON.parse(JSON.stringify(dbValue)))),
   saveDailyReport: vi.fn(async (_d: string, patch: Record<string, unknown>) => {
     if (holdAuto) await new Promise<void>((r) => (holdAuto!.release = r))
     const v = Object.values(patch)[0]
@@ -16,7 +18,7 @@ vi.mock('../src/lib/daily', () => ({
   }),
 }))
 vi.mock('../src/lib/staffStore', () => ({
-  getMasterAt: () => 0,
+  getMasterAt: () => master,
   resolveMaster: async () => {},
   subscribe: () => () => {},
   defaults: () => ({}),
@@ -47,6 +49,8 @@ beforeEach(() => {
   vi.useFakeTimers()
   written.length = 0
   holdAuto = null
+  slow = 0
+  master = 0
   autoOn = false
   dbValue = { lunch: { note: '', time: '' }, dinner: { note: '', time: '' } }
   vi.spyOn(console, 'warn').mockImplementation(() => {})
@@ -85,6 +89,18 @@ describe('rebaseReport', () => {
 })
 
 describe('開いたままの端末の手動保存', () => {
+  it('通信が遅い時、開いた直後の自動保存（やり直しの頼みあり）の最中に押した保存が、待った後に通る', async () => {
+    slow = 100
+    master = 1 // 職員名簿が取得済み＝開いた直後に自動保存の頼みが2つ重なる
+    await mount()
+    act(() => hook.setV((v) => ({ ...v, dinner: { ...v.dinner, note: '架空の夕食の所見' } })))
+    let p!: Promise<void>
+    act(() => { p = hook.save() })
+    await act(async () => { await vi.advanceTimersByTimeAsync(3000) })
+    await act(async () => { await p })
+    expect(hook.saveError).toBeNull()
+    expect(dbValue.dinner.note).toBe('架空の夕食の所見')
+  })
   it('他の端末が保存した昼食の欄を、夕食だけ書いた端末の保存で消さない', async () => {
     await mount()
     // 他の端末が昼食を保存（DB だけが新しくなる。この端末の画面は古いまま）

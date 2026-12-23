@@ -33,7 +33,7 @@ function Tab({ to, children }: { to: string; children: ReactNode }) {
       end
       onClick={guardLeave}
       className={({ isActive }) =>
-        `inline-flex items-center min-h-[44px] px-4 text-sm font-medium border-b-2 ${
+        `inline-flex items-center whitespace-nowrap shrink-0 min-h-[44px] px-3 sm:px-4 text-sm font-medium border-b-2 ${
           isActive ? 'border-emerald-600 text-emerald-700' : 'border-transparent text-slate-500'
         }`
       }
@@ -45,7 +45,7 @@ function Tab({ to, children }: { to: string; children: ReactNode }) {
 
 function Nav() {
   return (
-    <nav className="bg-white border-b flex gap-1 px-2 print:hidden">
+    <nav className="bg-white border-b flex gap-1 px-2 overflow-x-auto print:hidden">
       <Tab to="/">献立一覧</Tab>
       <Tab to="/days">作業指示書</Tab>
       <Tab to="/work-print">作業指示書印刷</Tab>
@@ -91,16 +91,16 @@ function AppShell() {
     <div className="min-h-screen bg-slate-50 text-slate-800">
       <header className="bg-emerald-700 text-white px-4 py-3 shadow print:hidden flex items-center justify-between">
         <div>
-          <h1 className="text-lg font-bold">厨房メニュー管理</h1>
+          <h1 className="text-base min-[390px]:text-lg font-bold min-[360px]:whitespace-nowrap">厨房メニュー管理</h1>
           <KitchenLabelLine />
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 min-[390px]:gap-3">
           {/* 職員マスタ・連携設定への小さなリンク。ヘッダーは print:hidden 済みのため印刷影響なし */}
           <NavLink
             to="/staff-master"
             onClick={guardLeave}
             title="職員マスタ（検食者・調理員の候補）"
-            className={({ isActive }) => `text-sm ${isActive ? 'text-white font-medium' : 'text-emerald-100'}`}
+            className={({ isActive }) => `text-sm whitespace-nowrap ${isActive ? 'text-white font-medium' : 'text-emerald-100'}`}
           >
             👤 職員
           </NavLink>
@@ -108,7 +108,7 @@ function AppShell() {
             to="/ws-settings"
             onClick={guardLeave}
             title="連携設定"
-            className={({ isActive }) => `text-sm ${isActive ? 'text-white font-medium' : 'text-emerald-100'}`}
+            className={({ isActive }) => `text-sm whitespace-nowrap ${isActive ? 'text-white font-medium' : 'text-emerald-100'}`}
           >
             ⚙ 連携
           </NavLink>

@@ -4,6 +4,7 @@ import { createSimpleDish, updateSimpleDish, deleteSimpleDish } from '../lib/mut
 import { useLoader } from '../hooks/useLoader'
 import { useRealtime } from '../hooks/useRealtime'
 import { useAuth } from '../hooks/useAuth'
+import { errText } from '../lib/errText'
 
 export default function SimpleListPage({ type, title }: { type: 'snack' | 'side'; title: string }) {
   const { editable } = useAuth()
@@ -39,21 +40,23 @@ export default function SimpleListPage({ type, title }: { type: 'snack' | 'side'
       setEditId(null)
       reload()
     } catch (e: any) {
-      setErr(String(e?.message ?? e))
+      setErr(errText(e))
     } finally {
       setBusy(false)
     }
   }
   const onDelete = async (d: SimpleDish) => {
     if (deleting) return
-    if (!window.confirm(`「${d.name}」を削除しますか？`)) return
+    if (!window.confirm(
+        `「${d.name}」を削除しますか？\nこれまでの日の作業指示書・検食簿・給食日誌・献立からも、この名前が消えます。元に戻せません。\n使わなくなっただけなら、消さずに残してください。`
+      )) return
     setDeleting(true)
     setErr(null)
     try {
       await deleteSimpleDish(d.id)
       reload()
     } catch (e: any) {
-      setErr(String(e?.message ?? e))
+      setErr(errText(e))
     } finally {
       setDeleting(false)
     }

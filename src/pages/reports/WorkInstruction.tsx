@@ -17,6 +17,7 @@ import { slashDateWd } from '../../lib/date'
 import { useKitchenLabel } from '../../hooks/useKitchenLabel'
 import type { ReportProps } from './types'
 import { registerUnsaved } from '../../lib/unsavedGuard'
+import { errText } from '../../lib/errText'
 
 const round1 = (n: number) => Math.round(n * 10) / 10
 const numOrNull = (s: string) => (s ? Number(s) : null)
@@ -355,7 +356,7 @@ export default function WorkInstruction({ date, data, reload, editable, pickSets
       setGrainNotPersisted(!isStapleColAvailable()) // 列欠落フォールバック時は主食量が保存されていない
       reload()
     } catch (e: any) {
-      setSaveError(String(e?.message ?? e))
+      setSaveError(errText(e))
     } finally {
       setSaving(false)
     }

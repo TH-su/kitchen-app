@@ -16,6 +16,7 @@ import type { ReloadBatch } from '../lib/reloadBatch'
 import { useReloadBatch } from './useReloadBatch'
 import { rebaseReport } from '../lib/reportRebase'
 import { registerUnsaved } from '../lib/unsavedGuard'
+import { errText } from '../lib/errText'
 
 type Col = 'kenshoku' | 'nisshi'
 
@@ -65,6 +66,8 @@ export function useDailyReport<T extends Record<string, any>>(cfg: {
   const [saveError, setSaveError] = useState<string | null>(null)
   const keyRef = useRef('') // 今の画面の日と行（同じ日の取り直しかを見分ける）
   const writeLock = useRef(false) // autosave 同士 / autosave と手動 save の相互排他
+  const againRef = useRef(false) // 保存の最中に来た自動保存の頼み
+  const manualRef = useRef(false) // 手動保存が待っている・走っている間（自動保存のやり直しは手動保存の後に回す＝先に鍵を取らない）
   const lockWait = useRef<Promise<void> | null>(null) // 走っている autosave の終わり（手動保存が待つ）
 
   // 画面の値を変える入口（部品の setK / setNz）。元と保存済みはそのまま
@@ -78,11 +81,21 @@ export function useDailyReport<T extends Record<string, any>>(cfg: {
   dataRef.current = data
   reloadRef.current = reload
 
+  const autoRef = useRef<() => Promise<void>>(async () => {})
+  const runAgain = () => {
+    if (!againRef.current || manualRef.current) return
+    againRef.current = false
+    setTimeout(() => void autoRef.current(), 0)
+  }
+
   const autoPersist = useCallback(async () => {
     const d = dataRef.current
     if (!editable || !d) return // data 無しで走らせない（phantom 行 INSERT 防止）
     if (d.menu_date > todayStr()) return // 未来日は書かない（過去日・当日は補完対象）
-    if (writeLock.current) return
+    if (writeLock.current || manualRef.current) {
+      againRef.current = true // 走っている保存が終わったら1回だけやり直す（職員名簿が後から届いた時に、担当者が次の60秒まで空のままだった＝2026-12-23）
+      return
+    }
     writeLock.current = true
     let release!: () => void
     lockWait.current = new Promise<void>((r) => (release = r))
@@ -109,10 +122,13 @@ export function useDailyReport<T extends Record<string, any>>(cfg: {
       writeLock.current = false
       lockWait.current = null
       release()
+      runAgain()
       // 書いた時だけ取り直す。同時に走っている保存があれば、全部終わった後に1回だけ取り直す
       batch.end(token, wrote ? reloadRef.current : null)
     }
   }, [editable, column, empty, merge, applyAuto])
+
+  autoRef.current = autoPersist
 
   // (a) data → state 同期＋自動反映＋即時 autosave（日・行が変わった時は作り直す）
   useEffect(() => {
@@ -190,6 +206,7 @@ export function useDailyReport<T extends Record<string, any>>(cfg: {
     if (saving || !data) return
     setSaving(true)
     setSaveError(null)
+    manualRef.current = true
     const key = `${data.menu_date}|${data.id}` // 押した時の日と行（待つ間に日を移ったら書かない）
     if (writeLock.current) {
       const until = Date.now() + AUTOSAVE_WAIT_MS
@@ -201,13 +218,16 @@ export function useDailyReport<T extends Record<string, any>>(cfg: {
       await new Promise((r) => setTimeout(r, 0))
     }
     if (writeLock.current) {
+      manualRef.current = false
       setSaving(false)
       setSaveError('自動保存が終わりません。少し待ってから、もう一度保存してください。')
       return
     }
     // 待つ間に別の日へ移った時は、移った先の値を押した日の記録へ書かない（2026-11-28 反証 2回目）
     if (keyRef.current !== key) {
+      manualRef.current = false
       setSaving(false)
+      runAgain()
       return
     }
     writeLock.current = true
@@ -230,10 +250,12 @@ export function useDailyReport<T extends Record<string, any>>(cfg: {
       }
       wrote = true
     } catch (e: any) {
-      setSaveError(String(e?.message ?? e))
+      setSaveError(errText(e))
     } finally {
       setSaving(false)
       writeLock.current = false
+      manualRef.current = false
+      runAgain()
       batch.end(token, wrote ? reloadRef.current : null)
     }
   }, [saving, data, column, merge, empty, applyAuto, editable])

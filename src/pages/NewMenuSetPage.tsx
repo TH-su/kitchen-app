@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { fetchCategories } from '../lib/queries'
 import { createMenuSet } from '../lib/mutations'
 import { useAuth } from '../hooks/useAuth'
+import { errText } from '../lib/errText'
 
 export default function NewMenuSetPage() {
   const nav = useNavigate()
@@ -37,7 +38,7 @@ export default function NewMenuSetPage() {
       const idNew = await createMenuSet({ code: c, category: cat, seq_no: seqNo })
       nav(`/set/${idNew}`)
     } catch (err: any) {
-      setError(String(err?.message ?? err))
+      setError(errText(err))
       setBusy(false)
     }
   }
