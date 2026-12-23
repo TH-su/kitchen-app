@@ -314,5 +314,6 @@
 
 /* iPhone・iPad 縦では押す所を 44px 以上にする（2026-12-23）。画面だけ・紙は変えない */
 @media screen and (max-width: 899px) {
-  main button:not([class*='min-h-[44px]']) { min-height: 44px; }
+  /* 欄の中に重ねた小さなボタン（候補の▾）は除く（下の欄へはみ出すため） */
+  main button:not([class*='min-h-[44px]']):not(.absolute) { min-height: 44px; }
 }

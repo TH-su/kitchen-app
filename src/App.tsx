@@ -91,10 +91,10 @@ function AppShell() {
     <div className="min-h-screen bg-slate-50 text-slate-800">
       <header className="bg-emerald-700 text-white px-4 py-3 shadow print:hidden flex items-center justify-between">
         <div>
-          <h1 className="text-lg font-bold">厨房メニュー管理</h1>
+          <h1 className="text-base min-[390px]:text-lg font-bold min-[360px]:whitespace-nowrap">厨房メニュー管理</h1>
           <KitchenLabelLine />
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 min-[390px]:gap-3">
           {/* 職員マスタ・連携設定への小さなリンク。ヘッダーは print:hidden 済みのため印刷影響なし */}
           <NavLink
             to="/staff-master"

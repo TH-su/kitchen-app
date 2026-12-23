@@ -62,11 +62,15 @@ export default function MenuSetDetailPage() {
   )
   useRealtime(['menu_sets', 'dishes', 'dish_ingredients'], reload)
 
-  const [editing, setEditing] = useState(false)
+  // どの献立を編集中か（番号で持つ）。編集中に「戻る」で別の献立へ移ると、見出しと中身が別の献立のまま保存できていた（2026-12-23 反証）。
+  // 番号が今の画面と違う間は編集を出さない。その献立へ戻れば続きから直せる
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const setEditing = (on: boolean) => setEditingId(on ? id ?? null : null)
+  const editing = editingId !== null && editingId === id && current && data != null && String(data.id) === id
   const [model, setModel] = useState<EditSlot[]>([])
   const [opened, setOpened] = useState('') // 編集を始めた時の中身（直したかどうかの見分け）
   // 直したまま保存していない時は、上のタブ・取消・ページを閉じる前に確かめる（黙って消えていた＝2026-12-23）
-  const dirty = editing && editKey(model) !== opened
+  const dirty = editingId !== null && editKey(model) !== opened
   const dirtyRef = useRef(false)
   dirtyRef.current = dirty
   useEffect(() => registerUnsaved(() => dirtyRef.current), [])
@@ -144,6 +148,7 @@ export default function MenuSetDetailPage() {
 
   const startEdit = () => {
     if (!data) return
+    if (dirty && !confirmLeave()) return // 別の献立の書きかけが残っている時は確かめる
     const m = toEditModel(data)
     setModel(m)
     setOpened(editKey(m))
@@ -298,6 +303,14 @@ export default function MenuSetDetailPage() {
           </button>
         </div>
       </div>
+      {dirty && editingId !== null && editingId !== id && (
+        <div role="status" className="print:hidden mb-3 rounded border border-amber-300 bg-amber-50 p-3 text-sm">
+          別の献立に、保存していない書きかけがあります。
+          <button type="button" onClick={() => nav(`/set/${editingId}`)} className="ml-2 inline-flex items-center min-h-[44px] px-3 rounded border bg-white text-emerald-700">
+            書きかけの献立へ戻る
+          </button>
+        </div>
+      )}
       <div className="hidden print:block mb-3 text-sm text-slate-600">
         {kitchenLabel}　印刷日: {new Date().toLocaleDateString('ja-JP')}
       </div>

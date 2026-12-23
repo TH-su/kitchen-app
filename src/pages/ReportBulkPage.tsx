@@ -87,7 +87,7 @@ export default function ReportBulkPage({
       const t = todayStr()
       if (t === autoDay.current) return
       const was = autoDay.current
-      if (day === was && mode === 'edit' && !hasUnsaved()) {
+      if (day === was && mode === 'edit' && !hasUnsaved() && navigator.onLine !== false) {
         autoDay.current = t
         setDay(t)
       } else if (day !== was) autoDay.current = t
@@ -95,11 +95,22 @@ export default function ReportBulkPage({
     }
     const timer = setInterval(check, 60_000)
     document.addEventListener('visibilitychange', check)
+    window.addEventListener('online', check)
     return () => {
       clearInterval(timer)
+      window.removeEventListener('online', check)
       document.removeEventListener('visibilitychange', check)
     }
   }, [day, mode])
+  // 圏外で読めなかった時は、電波が戻ったら1回読み直す（エラーのまま動かなくなっていた＝2026-12-23）
+  const reloadRef = useRef(reload)
+  reloadRef.current = reload
+  useEffect(() => {
+    if (!error) return
+    const h = () => reloadRef.current()
+    window.addEventListener('online', h, { once: true })
+    return () => window.removeEventListener('online', h)
+  }, [error])
   const dayPassed = isEdit && day === autoDay.current && day < today
 
   const allDates = enumerateDates(range.s, range.e)
@@ -176,7 +187,7 @@ export default function ReportBulkPage({
                 <button type="button" onClick={() => goDay(addDays(day, -1))} className={ARROW} aria-label="前日へ">
                   ← 前日
                 </button>
-                <button type="button" onClick={() => goDay(today)} className={BTN} aria-label="当日へ">
+                <button type="button" onClick={() => (error && day === today ? reload() : goDay(today))} className={BTN} aria-label="当日へ">
                   当日
                 </button>
                 <button type="button" onClick={() => goDay(addDays(day, 1))} className={ARROW} aria-label="翌日へ">
@@ -255,7 +266,7 @@ export default function ReportBulkPage({
 
       {dayPassed && (
         <p role="status" className="text-amber-700 text-sm mb-3 print:hidden bg-amber-50 border border-amber-200 rounded px-3 py-2">
-          日付が変わりました。いま開いているのは {day} の分です。書きかけを保存してから「当日」を押してください。
+          日付が変わりました。いま開いているのは {day} の分です。書きかけがあれば保存してから、「当日」を押してください。
         </p>
       )}
       {rangeDays > 31 && (

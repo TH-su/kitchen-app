@@ -77,8 +77,8 @@ export default function StaffMasterPage() {
       setName('')
       await after()
     } catch (e: any) {
-      const m = errText(e)
-      setErr(/duplicate|unique/i.test(m) ? `「${n}」は既に登録されています` : m)
+      const dup = e?.code === '23505' || /duplicate|unique/i.test(String(e?.message ?? ''))
+      setErr(dup ? `「${n}」は既に登録されています` : errText(e))
     } finally {
       setBusy(false)
     }
