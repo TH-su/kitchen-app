@@ -102,13 +102,13 @@ export default function ReportBulkPage({
       document.removeEventListener('visibilitychange', check)
     }
   }, [day, mode])
-  // 圏外で読めなかった時は、電波が戻ったら1回読み直す（エラーのまま動かなくなっていた＝2026-12-23）
+  // 圏外で読めなかった時は、電波が戻るたびに、読めるまで読み直す（エラーのまま動かなくなっていた＝2026-12-23）
   const reloadRef = useRef(reload)
   reloadRef.current = reload
   useEffect(() => {
     if (!error) return
     const h = () => reloadRef.current()
-    window.addEventListener('online', h, { once: true })
+    window.addEventListener('online', h)
     return () => window.removeEventListener('online', h)
   }, [error])
   const dayPassed = isEdit && day === autoDay.current && day < today

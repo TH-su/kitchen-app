@@ -147,7 +147,7 @@ export default function MenuSetDetailPage() {
   }, [editing, model, data, kcalMap, targetStr])
 
   const startEdit = () => {
-    if (!data) return
+    if (!data || savingRef.current) return // 前の献立の保存が終わるまで始めない（終わった時に今の編集が閉じ、番号が別の献立に入るため）
     if (dirty && !confirmLeave()) return // 別の献立の書きかけが残っている時は確かめる
     const m = toEditModel(data)
     setModel(m)
@@ -280,7 +280,7 @@ export default function MenuSetDetailPage() {
     <div>
       <div className="flex items-center justify-between mb-3 print:hidden">
         <button
-          onClick={() => nav(-1)}
+          onClick={() => confirmLeave() && nav(-1)}
           className="inline-flex items-center min-h-[44px] px-2 -ml-2 text-emerald-700 text-sm"
         >
           ← 一覧へ戻る
@@ -289,7 +289,7 @@ export default function MenuSetDetailPage() {
           {editable && (
             <button
               onClick={startEdit}
-              disabled={!current}
+              disabled={!current || saving}
               className="inline-flex items-center min-h-[44px] px-4 border border-emerald-600 text-emerald-700 text-sm rounded"
             >
               編集
