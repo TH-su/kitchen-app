@@ -12,6 +12,7 @@ import Kenshoku from './reports/Kenshoku'
 import Nisshi from './reports/Nisshi'
 import Kondate from './reports/Kondate'
 import { confirmLeave } from '../lib/unsavedGuard'
+import { errText } from '../lib/errText'
 
 const TABS = [
   { key: 'work', label: '作業指示書' },
@@ -43,7 +44,7 @@ export default function DayLayout() {
   const { date = '' } = useParams()
   const nav = useNavigate()
   const { editable } = useAuth()
-  const { data, loading, error, reload } = useLoader(() => fetchDailyMenuByDate(date), [date])
+  const { data, loading, error, current, reload } = useLoader(() => fetchDailyMenuByDate(date), [date])
   useRealtime(['daily_menus', 'menu_sets', 'dishes', 'dish_ingredients'], reload)
   // 検食簿と給食日誌の保存の後の取り直しを、この画面の中でまとめて1回にする（2026-10-28）
   const afterSave = useReloadBatch()
@@ -86,7 +87,7 @@ export default function DayLayout() {
 
   // ボタン押下時のみ実行。既存行の meal_count のみを更新（upsert しない＝献立未設定日に幽霊行を作らない）。
   const applyCounts = async () => {
-    if (applying || !data || !counts) return // 行が無い日は無効化しているが二重ガード
+    if (applying || !data || !current || !counts) return // 行が無い日は無効化しているが二重ガード
     setApplying(true)
     setApplyError(null)
     setApplyDone(false)
@@ -99,7 +100,7 @@ export default function DayLayout() {
       reload()
       setApplyDone(true)
     } catch (err: any) {
-      setApplyError(String(err?.message ?? err))
+      setApplyError(errText(err))
     } finally {
       setApplying(false)
     }
@@ -150,12 +151,12 @@ export default function DayLayout() {
           </span>
           <button
             onClick={applyCounts}
-            disabled={!data || applying}
+            disabled={!data || !current || applying}
             className="min-h-[40px] px-3 rounded border border-emerald-300 bg-emerald-50 text-emerald-700 font-medium hover:bg-emerald-100 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             食数へ反映 ({counts.residents - counts.hospitalized})
           </button>
-          {!data && <span className="text-slate-400 text-xs">先に献立を設定</span>}
+          {current && !data && <span className="text-slate-400 text-xs">先に献立を設定</span>}
           {applyError && <span className="text-red-600 text-xs">{applyError}</span>}
           {applyDone && (
             <span className="basis-full text-amber-700 text-xs bg-amber-50 border border-amber-300 rounded px-2 py-1">
@@ -183,6 +184,13 @@ export default function DayLayout() {
           ▶
         </button>
       </div>
+      {/* 日付を移ってこの日の内容を読み終わるまでは、帳票を出さない（前の日の献立・食数がこの日に保存されていた＝2026-12-23） */}
+      {!current ? (
+        <p role="status" className="text-slate-500">
+          {dateLabel(date)} の内容を読み込んでいます…
+        </p>
+      ) : (
+        <>
       {/* 作業指示書はマウント維持（タブ切替で選択パネルの未保存入力を失わない） */}
       <div className={tab === 'work' ? '' : 'hidden'}>
         <WorkInstruction {...props} />
@@ -195,6 +203,8 @@ export default function DayLayout() {
         <Nisshi {...props} />
       </div>
       {tab === 'kondate' && <Kondate {...props} />}
+        </>
+      )}
     </div>
   )
 }

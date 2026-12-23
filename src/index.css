@@ -311,3 +311,8 @@
   .menuset-print[data-density='b'] table { font-size: 13px; }
   .menuset-print[data-density='c'] table { font-size: 11.5px; }
 }
+
+/* iPhone・iPad 縦では押す所を 44px 以上にする（2026-12-23）。画面だけ・紙は変えない */
+@media screen and (max-width: 899px) {
+  main button:not([class*='min-h-[44px]']) { min-height: 44px; }
+}

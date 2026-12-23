@@ -22,9 +22,9 @@ export default function LoginBar() {
 
   return (
     <div className="flex items-center gap-2 text-xs">
-      <span className="text-emerald-100 max-w-[10rem] truncate">{user.email}</span>
+      <span className="hidden sm:inline text-emerald-100 max-w-[10rem] truncate">{user.email}</span>
       {error && <span className="text-red-200">{error}</span>}
-      <button onClick={logout} className="bg-emerald-800 px-2 py-1 rounded">
+      <button onClick={logout} className="bg-emerald-800 px-3 py-1 min-h-[44px] rounded whitespace-nowrap">
         ログアウト
       </button>
     </div>

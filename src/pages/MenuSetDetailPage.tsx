@@ -14,8 +14,11 @@ import { simulateMeal, SIM_TARGET_DEFAULTS, type DaySlot, type DayDishItem, type
 import { useLoader } from '../hooks/useLoader'
 import { useRealtime } from '../hooks/useRealtime'
 import { useAuth } from '../hooks/useAuth'
+import { confirmLeave, registerUnsaved } from '../lib/unsavedGuard'
 import RecipeEditor, { type EditorRow } from '../components/RecipeEditor'
 import MealSimCard from '../components/MealSimCard'
+import { errText } from '../lib/errText'
+import { duplicateIngredients } from '../lib/recipeCheck'
 
 const SLOTS: { slot: SlotKey; label: string }[] = [
   { slot: 'staple', label: '主食' },
@@ -45,12 +48,15 @@ const toEditModel = (data: MenuSetDetail): EditSlot[] =>
     }
   })
 
+// 中身だけを比べる（行の内部の番号・新しく付いた料理の番号は数えない）
+const editKey = (m: EditSlot[]) => JSON.stringify(m.map((s) => [s.slot, s.name, s.rows.map((r) => [r.name, r.amount_g ?? null])]))
+
 export default function MenuSetDetailPage() {
   const { id } = useParams()
   const nav = useNavigate()
   const { editable } = useAuth()
   const kitchenLabel = useKitchenLabel() // 施設名はDB(app_settings)由来。未取得時は env→汎用表記
-  const { data, loading, error, reload } = useLoader(
+  const { data, loading, error, current, reload } = useLoader(
     () => (id ? fetchMenuSetDetail(Number(id)) : Promise.resolve(null)),
     [id]
   )
@@ -58,6 +64,21 @@ export default function MenuSetDetailPage() {
 
   const [editing, setEditing] = useState(false)
   const [model, setModel] = useState<EditSlot[]>([])
+  const [opened, setOpened] = useState('') // 編集を始めた時の中身（直したかどうかの見分け）
+  // 直したまま保存していない時は、上のタブ・取消・ページを閉じる前に確かめる（黙って消えていた＝2026-12-23）
+  const dirty = editing && editKey(model) !== opened
+  const dirtyRef = useRef(false)
+  dirtyRef.current = dirty
+  useEffect(() => registerUnsaved(() => dirtyRef.current), [])
+  useEffect(() => {
+    if (!dirty) return
+    const h = (e: BeforeUnloadEvent) => {
+      e.preventDefault()
+      e.returnValue = ''
+    }
+    window.addEventListener('beforeunload', h)
+    return () => window.removeEventListener('beforeunload', h)
+  }, [dirty])
   const [names, setNames] = useState<string[]>([])
   const [saving, setSaving] = useState(false)
   const savingRef = useRef(false) // state のバッチ更新に依存しない同期的な再入ガード
@@ -123,7 +144,9 @@ export default function MenuSetDetailPage() {
 
   const startEdit = () => {
     if (!data) return
-    setModel(toEditModel(data))
+    const m = toEditModel(data)
+    setModel(m)
+    setOpened(editKey(m))
     setSaveError(null)
     setEditing(true)
     fetchAllIngredientNames()
@@ -138,6 +161,12 @@ export default function MenuSetDetailPage() {
     // 二重保存ガード（連打・遅延クリック対策）。React18のバッチング下でも確実に弾けるよう
     // state ではなく ref で同期的に判定する（disabled/saving と二重の保険）
     if (savingRef.current) return
+    // 同じ食材が2行あると1行目だけが保存され、2行目が黙って消えていた（2026-12-23）
+    const dups = duplicateIngredients(model)
+    if (dups.length) {
+      setSaveError(`同じ食材が2行あります（${dups.join('、')}）。1行にまとめてから保存してください。`)
+      return
+    }
     savingRef.current = true
     setSaving(true)
     setSaveError(null)
@@ -160,7 +189,7 @@ export default function MenuSetDetailPage() {
       setEditing(false)
       reload()
     } catch (e: any) {
-      setSaveError(String(e?.message ?? e))
+      setSaveError(errText(e))
     } finally {
       setSaving(false)
       savingRef.current = false
@@ -169,12 +198,12 @@ export default function MenuSetDetailPage() {
 
   const onDelete = async () => {
     if (!data) return
-    if (!window.confirm(`献立「${data.code}」を削除します。元に戻せません。よろしいですか？`)) return
+    if (!window.confirm(`献立「${data.code}」を削除します。これまでの日の作業指示書・検食簿・給食日誌・献立からも、この献立が消えます。元に戻せません。よろしいですか？`)) return
     try {
       await deleteMenuSet(data.id)
       nav('/')
     } catch (e: any) {
-      setSaveError(String(e?.message ?? e))
+      setSaveError(errText(e))
     }
   }
 
@@ -193,7 +222,7 @@ export default function MenuSetDetailPage() {
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-lg font-bold">{data.code} を編集</h2>
           <div className="flex gap-2">
-            <button onClick={() => setEditing(false)} className="text-slate-500 text-sm px-3 min-h-[40px]">
+            <button onClick={() => confirmLeave() && setEditing(false)} disabled={saving} className="text-slate-500 text-sm px-3 min-h-[40px]">
               取消
             </button>
             <button
@@ -255,6 +284,7 @@ export default function MenuSetDetailPage() {
           {editable && (
             <button
               onClick={startEdit}
+              disabled={!current}
               className="inline-flex items-center min-h-[44px] px-4 border border-emerald-600 text-emerald-700 text-sm rounded"
             >
               編集

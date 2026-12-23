@@ -9,6 +9,7 @@ import {
 import { refreshMaster } from '../lib/staffStore'
 import { REPORT_INSPECTORS, REPORT_COOKS } from '../lib/facility'
 import { useAuth } from '../hooks/useAuth'
+import { errText } from '../lib/errText'
 
 // 検食簿・給食日誌の職員マスタ。/staff-master（認証ゲート内・ヘッダーの「👤 職員」から）。
 //
@@ -46,7 +47,7 @@ export default function StaffMasterPage() {
         setRows(list)
       }
     } catch (e: any) {
-      setErr(String(e?.message ?? e))
+      setErr(errText(e))
     } finally {
       setLoading(false)
     }
@@ -76,7 +77,7 @@ export default function StaffMasterPage() {
       setName('')
       await after()
     } catch (e: any) {
-      const m = String(e?.message ?? e)
+      const m = errText(e)
       setErr(/duplicate|unique/i.test(m) ? `「${n}」は既に登録されています` : m)
     } finally {
       setBusy(false)
@@ -97,7 +98,7 @@ export default function StaffMasterPage() {
       await updateReportStaff(r.id, p)
       await after()
     } catch (e: any) {
-      setErr(String(e?.message ?? e))
+      setErr(errText(e))
     } finally {
       setBusy(false)
     }
@@ -111,7 +112,7 @@ export default function StaffMasterPage() {
       await deleteReportStaff(r.id)
       await after()
     } catch (e: any) {
-      setErr(String(e?.message ?? e))
+      setErr(errText(e))
     } finally {
       setBusy(false)
     }

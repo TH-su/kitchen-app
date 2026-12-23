@@ -33,7 +33,7 @@ function Tab({ to, children }: { to: string; children: ReactNode }) {
       end
       onClick={guardLeave}
       className={({ isActive }) =>
-        `inline-flex items-center min-h-[44px] px-4 text-sm font-medium border-b-2 ${
+        `inline-flex items-center whitespace-nowrap shrink-0 min-h-[44px] px-3 sm:px-4 text-sm font-medium border-b-2 ${
           isActive ? 'border-emerald-600 text-emerald-700' : 'border-transparent text-slate-500'
         }`
       }
@@ -45,7 +45,7 @@ function Tab({ to, children }: { to: string; children: ReactNode }) {
 
 function Nav() {
   return (
-    <nav className="bg-white border-b flex gap-1 px-2 print:hidden">
+    <nav className="bg-white border-b flex gap-1 px-2 overflow-x-auto print:hidden">
       <Tab to="/">献立一覧</Tab>
       <Tab to="/days">作業指示書</Tab>
       <Tab to="/work-print">作業指示書印刷</Tab>
@@ -100,7 +100,7 @@ function AppShell() {
             to="/staff-master"
             onClick={guardLeave}
             title="職員マスタ（検食者・調理員の候補）"
-            className={({ isActive }) => `text-sm ${isActive ? 'text-white font-medium' : 'text-emerald-100'}`}
+            className={({ isActive }) => `text-sm whitespace-nowrap ${isActive ? 'text-white font-medium' : 'text-emerald-100'}`}
           >
             👤 職員
           </NavLink>
@@ -108,7 +108,7 @@ function AppShell() {
             to="/ws-settings"
             onClick={guardLeave}
             title="連携設定"
-            className={({ isActive }) => `text-sm ${isActive ? 'text-white font-medium' : 'text-emerald-100'}`}
+            className={({ isActive }) => `text-sm whitespace-nowrap ${isActive ? 'text-white font-medium' : 'text-emerald-100'}`}
           >
             ⚙ 連携
           </NavLink>

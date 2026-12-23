@@ -1,8 +1,9 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { fetchDailyReportsRange, type DailyMenuFull } from '../lib/daily'
 import { todayStr } from '../lib/date'
 import { useLoader } from '../hooks/useLoader'
 import { useAuth } from '../hooks/useAuth'
+import { confirmLeave, hasUnsaved } from '../lib/unsavedGuard'
 import { backfillReports } from '../lib/backfill'
 import { resolveMaster } from '../lib/staffStore'
 
@@ -27,8 +28,8 @@ function enumerateDates(s: string, e: string): string[] {
   return out
 }
 
-const BTN = 'min-h-[44px] px-3 rounded border bg-white text-slate-700 text-sm hover:bg-slate-50 disabled:opacity-50'
-const ARROW = 'min-h-[44px] px-2 rounded border bg-white text-slate-700 text-sm hover:bg-slate-50'
+const BTN = 'whitespace-nowrap min-h-[44px] px-3 rounded border bg-white text-slate-700 text-sm hover:bg-slate-50 disabled:opacity-50'
+const ARROW = 'whitespace-nowrap min-h-[44px] px-2 rounded border bg-white text-slate-700 text-sm hover:bg-slate-50'
 const DATE_INPUT = 'block border rounded px-2 min-h-[44px] text-sm'
 
 export type ReportBulkPageProps = {
@@ -61,13 +62,45 @@ export default function ReportBulkPage({
   const [printRange, setPrintRange] = useState({ s: todayStr(), e: todayStr() })
 
   const range = mode === 'edit' ? { s: day, e: day } : printRange
-  const { data, loading, error, reload } = useLoader(() => fetchDailyReportsRange(range.s, range.e), [range.s, range.e])
-  const items = data ?? []
+  const { data, loading, error, current, reload } = useLoader(() => fetchDailyReportsRange(range.s, range.e), [range.s, range.e])
+  // 日付・期間を移ってから読み終わるまでは、前の日の様式を出さない（日付欄と違う日の様式に書けていた＝2026-12-23）
+  const items = current ? data ?? [] : []
 
   const isEdit = mode === 'edit'
   const editable = isEdit && authEditable
   const today = todayStr()
   const futureDay = isEdit && day > today
+
+  // 日付・記入／印刷を切り替える前に、保存していない入力があれば確かめる（様式が作り直され、書きかけが黙って消えていた＝2026-12-23）
+  const goDay = (d: string) => {
+    if (d !== day && confirmLeave()) setDay(d)
+  }
+  const goMode = (m: 'edit' | 'print') => {
+    if (m !== mode && confirmLeave()) setMode(m)
+  }
+
+  // 「当日」を開いたまま日付が変わったら、書きかけが無ければ新しい当日へ進める。書きかけがある時・人が選んだ日は動かさず、帯で知らせる
+  const autoDay = useRef(today)
+  const [, tick] = useState(0)
+  useEffect(() => {
+    const check = () => {
+      const t = todayStr()
+      if (t === autoDay.current) return
+      const was = autoDay.current
+      if (day === was && mode === 'edit' && !hasUnsaved()) {
+        autoDay.current = t
+        setDay(t)
+      } else if (day !== was) autoDay.current = t
+      tick((n) => n + 1)
+    }
+    const timer = setInterval(check, 60_000)
+    document.addEventListener('visibilitychange', check)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', check)
+    }
+  }, [day, mode])
+  const dayPassed = isEdit && day === autoDay.current && day < today
 
   const allDates = enumerateDates(range.s, range.e)
   const present = new Set(items.map((d) => d.menu_date))
@@ -120,7 +153,7 @@ export default function ReportBulkPage({
           <button
             type="button"
             aria-pressed={isEdit}
-            onClick={() => setMode('edit')}
+            onClick={() => goMode('edit')}
             className={`min-h-[44px] px-4 text-sm ${isEdit ? 'bg-emerald-600 text-white' : 'bg-white text-slate-700'}`}
           >
             記入（1日）
@@ -128,7 +161,7 @@ export default function ReportBulkPage({
           <button
             type="button"
             aria-pressed={!isEdit}
-            onClick={() => setMode('print')}
+            onClick={() => goMode('print')}
             className={`min-h-[44px] px-4 text-sm border-l ${!isEdit ? 'bg-amber-600 text-white' : 'bg-white text-slate-700'}`}
           >
             印刷（期間）
@@ -139,20 +172,20 @@ export default function ReportBulkPage({
           <div className="flex flex-wrap items-end gap-3">
             <label className="text-sm">
               日付
-              <div className="mt-1 flex items-center gap-1">
-                <button type="button" onClick={() => setDay(addDays(day, -1))} className={ARROW} aria-label="前日へ">
+              <div className="mt-1 flex flex-wrap items-center gap-1">
+                <button type="button" onClick={() => goDay(addDays(day, -1))} className={ARROW} aria-label="前日へ">
                   ← 前日
                 </button>
-                <button type="button" onClick={() => setDay(today)} className={BTN} aria-label="当日へ">
+                <button type="button" onClick={() => goDay(today)} className={BTN} aria-label="当日へ">
                   当日
                 </button>
-                <button type="button" onClick={() => setDay(addDays(day, 1))} className={ARROW} aria-label="翌日へ">
+                <button type="button" onClick={() => goDay(addDays(day, 1))} className={ARROW} aria-label="翌日へ">
                   翌日 →
                 </button>
                 <input
                   type="date"
                   value={day}
-                  onChange={(e) => e.target.value && setDay(e.target.value)}
+                  onChange={(e) => e.target.value && goDay(e.target.value)}
                   className={`${DATE_INPUT} ml-1`}
                   aria-label="日付を選択"
                 />
@@ -220,17 +253,22 @@ export default function ReportBulkPage({
         {result && <p className="text-sm text-emerald-700 mt-2">{result}</p>}
       </div>
 
+      {dayPassed && (
+        <p role="status" className="text-amber-700 text-sm mb-3 print:hidden bg-amber-50 border border-amber-200 rounded px-3 py-2">
+          日付が変わりました。いま開いているのは {day} の分です。書きかけを保存してから「当日」を押してください。
+        </p>
+      )}
       {rangeDays > 31 && (
         <p className="text-amber-700 text-sm mb-3 print:hidden bg-amber-50 border border-amber-200 rounded px-3 py-2">
           ⚠ {rangeDays}日分を一度に表示・印刷します。動作が重くなる場合は期間を分けてください。
         </p>
       )}
       {error && <p className="text-red-600 text-sm">エラー: {error}</p>}
-      {!isEdit && missing.length > 0 && (
+      {!isEdit && current && missing.length > 0 && (
         <p className="text-amber-600 text-sm mb-3 print:hidden">未設定の日（印刷されません）: {missing.join('、')}</p>
       )}
 
-      {loading && items.length === 0 ? (
+      {(loading || (!current && !error)) && items.length === 0 ? (
         <p className="text-slate-500">読み込み中…</p>
       ) : items.length === 0 ? (
         error ? null : (
