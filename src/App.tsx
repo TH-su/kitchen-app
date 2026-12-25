@@ -50,9 +50,9 @@ function Nav() {
       <a
         href="../care-tools/"
         onClick={guardLeave}
-        className="inline-flex items-center whitespace-nowrap shrink-0 min-h-[44px] px-3 sm:px-4 text-[15px] font-medium border-b-2 border-transparent text-slate-700"
+        className="inline-flex sm:hidden items-center whitespace-nowrap shrink-0 min-h-[44px] px-3 text-[15px] font-medium border-b-2 border-transparent text-slate-700"
       >
-        ⌂ メニュー
+        ← メニュー
       </a>
       <Tab to="/">献立一覧</Tab>
       <Tab to="/days">作業指示書</Tab>
@@ -70,7 +70,7 @@ function Nav() {
 // ＝ログイン前に取得を試みない（RLS で読めないため）。DOM・クラスは従来と同一。
 function KitchenLabelLine() {
   const label = useKitchenLabel()
-  return <p className="text-emerald-100 text-xs">{label}</p>
+  return <p className="app-hdr-sub text-xs">{label}</p>
 }
 
 // 認証ゲート: ready 待ち→未ログインは LoginPage→ログイン済みのみアプリ本体
@@ -97,8 +97,13 @@ function AppShell() {
   }
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800">
-      <header className="bg-emerald-700 text-white px-4 py-3 shadow print:hidden flex items-center justify-between">
-        <div>
+      <header className="app-hdr px-4 py-3 print:hidden flex items-center justify-between">
+        {/* 介護ツールのメニューへ戻る（2026-12-25 本人の指示・ほかのアプリと同じく左上）。書きかけがある時はほかのタブと同じく確かめる。
+            iPhone の幅では帯に余りが無いので、下の並びの先頭に出す */}
+        <a href="../care-tools/" onClick={guardLeave} className="app-hdr-btn hidden sm:inline-flex items-center min-h-[44px] px-3 mr-3 text-[15px] whitespace-nowrap shrink-0">
+          ← メニュー
+        </a>
+        <div className="mr-auto">
           <h1 className="text-base min-[390px]:text-lg font-bold min-[360px]:whitespace-nowrap">厨房メニュー管理</h1>
           <KitchenLabelLine />
         </div>
@@ -108,7 +113,7 @@ function AppShell() {
             to="/staff-master"
             onClick={guardLeave}
             title="職員マスタ（検食者・調理員の候補）"
-            className={({ isActive }) => `text-sm whitespace-nowrap ${isActive ? 'text-white font-medium' : 'text-emerald-100'}`}
+            className={({ isActive }) => `text-sm whitespace-nowrap ${isActive ? 'font-bold underline' : ''}`}
           >
             👤 職員
           </NavLink>
@@ -116,7 +121,7 @@ function AppShell() {
             to="/ws-settings"
             onClick={guardLeave}
             title="連携設定"
-            className={({ isActive }) => `text-sm whitespace-nowrap ${isActive ? 'text-white font-medium' : 'text-emerald-100'}`}
+            className={({ isActive }) => `text-sm whitespace-nowrap ${isActive ? 'font-bold underline' : ''}`}
           >
             ⚙ 連携
           </NavLink>

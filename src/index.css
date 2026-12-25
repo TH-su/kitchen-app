@@ -410,3 +410,9 @@
     width: 23%;
   }
 }
+
+/* 上の帯は介護ツールと同じ見た目（生成りの地に藍の字・2026-12-25 本人の指示・色は仮置き）。帯は印刷に出ない */
+.app-hdr { background: #FBF8F2; color: #1F2A44; box-shadow: inset 0 -2px 0 #E4DED2; }
+.app-hdr-sub { color: #3D4557; }
+.app-hdr-btn { background: #fff; color: #1F2A44; border: 1px solid #1F2A44; border-radius: 8px; }
+.app-hdr-btn:hover { background: #EEF0F5; }
