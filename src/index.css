@@ -318,6 +318,21 @@
   main button:not([class*='min-h-[44px]']):not(.absolute) { min-height: 44px; }
 }
 
+/* 画面の小さい字（12・14px）を 15px に上げる（2026-12-25・仮置き）。行の高さは 14px の時と同じ 20px のままにして、1画面に出る量を減らさない。
+   @media screen 限定＝紙の文字は変えない */
+@media screen {
+  main .text-xs,
+  main .text-sm,
+  nav .text-xs,
+  nav .text-sm,
+  main .text-\[11px\] { font-size: 15px; line-height: 20px; }
+}
+/* 上の帯は、iPhone の幅では入り切らず右へはみ出すので、広い画面だけ */
+@media screen and (min-width: 700px) {
+  header .text-xs,
+  header .text-sm { font-size: 15px; line-height: 20px; }
+}
+
 /* 作業指示書（1日の画面）: 広い画面だけ、設定の欄を1行・朝食/昼食＋おやつ/夕食を横3列に並べ、3食を1画面で見渡せるようにする
    （2026-12-25 本人の指示）。@media screen 限定＝印刷（3ページ・手書きの欄）は1画素も変えない */
 @media screen and (min-width: 1100px) {
@@ -395,3 +410,9 @@
     width: 23%;
   }
 }
+
+/* 上の帯は介護ツールと同じ見た目（生成りの地に藍の字・2026-12-25 本人の指示・色は仮置き）。帯は印刷に出ない */
+.app-hdr { background: #FBF8F2; color: #1F2A44; box-shadow: inset 0 -2px 0 #E4DED2; }
+.app-hdr-sub { color: #3D4557; }
+.app-hdr-btn { background: #fff; color: #1F2A44; border: 1px solid #1F2A44; border-radius: 8px; }
+.app-hdr-btn:hover { background: #EEF0F5; }
