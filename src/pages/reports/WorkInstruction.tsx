@@ -243,6 +243,7 @@ export function WorkSheet({ data, n, nx, dirty = false, bulk = false }: { data: 
 
       {/* 印刷は 朝食 / 昼食＋おやつ / 夕食 の3ページ（一括印刷と同じ構成）。
           改頁とヘッダ再掲は print: 限定＝画面表示のボックス構造・余白は不変。 */}
+      <div className="work-day-meals">
       {(() => {
         const groups = mealPageGroups(data, R, false)
         return groups.map((g, i) => (
@@ -258,6 +259,7 @@ export function WorkSheet({ data, n, nx, dirty = false, bulk = false }: { data: 
           </div>
         ))
       })()}
+      </div>
     </div>
   )
 }
@@ -372,14 +374,15 @@ export default function WorkInstruction({ date, data, reload, editable, pickSets
   const nx = useMemo(() => (data ? dailyNutritionEx(data, grainNum) : null), [data, grainNum])
   const dirty = !!data && editable && !grainEmpty && normalizeGrainG(grainNum!) !== data.stapleGrainG
 
+  // work-day: 広い画面だけ設定の欄を1行・朝昼夕を横3列にする目印（並べ方は index.css の @media screen だけ＝印刷は不変・2026-12-25）
   return (
-    <div>
+    <div className="work-day">
       {editable && (
-        <div className="bg-emerald-50 border border-emerald-200 rounded p-3 mb-4 print:hidden">
+        <div className="work-day-panel bg-emerald-50 border border-emerald-200 rounded p-3 mb-4 print:hidden">
           {pickError && (
             <p className="text-red-600 text-sm mb-2 bg-red-50 border border-red-200 rounded px-2 py-1">{pickError}</p>
           )}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div className="work-day-fields grid grid-cols-1 sm:grid-cols-2 gap-2">
             <label className="text-sm font-medium">
               朝食
               <MenuSelect kind="breakfast" items={pickSets} value={bf} onChange={setBf} />
@@ -397,7 +400,7 @@ export default function WorkInstruction({ date, data, reload, editable, pickSets
               <MenuSelect kind="snack" items={pickSnacks} value={snack} onChange={setSnack} />
             </label>
           </div>
-          <div className="flex flex-wrap items-end gap-3 mt-3">
+          <div className="work-day-fields2 flex flex-wrap items-end gap-3 mt-3">
             <label className="text-sm font-medium">
               食数(人)
               <input
@@ -419,7 +422,7 @@ export default function WorkInstruction({ date, data, reload, editable, pickSets
                 onChange={(e) => setGrainG(e.target.value)}
                 className="mt-1 block w-24 border rounded px-2 py-2 text-base"
               />
-              <span className="block text-[11px] text-slate-500 font-normal">ご飯1膳の目安。変更でエネルギー再計算</span>
+              <span className="work-day-hint block text-[15px] text-slate-600 font-normal">ご飯1膳の目安。変更でエネルギー再計算</span>
             </label>
             <label className="text-sm font-medium flex-1 min-w-[12rem]">
               メモ

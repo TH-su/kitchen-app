@@ -317,3 +317,81 @@
   /* 欄の中に重ねた小さなボタン（候補の▾）は除く（下の欄へはみ出すため） */
   main button:not([class*='min-h-[44px]']):not(.absolute) { min-height: 44px; }
 }
+
+/* 作業指示書（1日の画面）: 広い画面だけ、設定の欄を1行・朝食/昼食＋おやつ/夕食を横3列に並べ、3食を1画面で見渡せるようにする
+   （2026-12-25 本人の指示）。@media screen 限定＝印刷（3ページ・手書きの欄）は1画素も変えない */
+@media screen and (min-width: 1100px) {
+  main:has(.work-day) {
+    max-width: none;
+  }
+  .work-day .work-day-panel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 8px;
+    padding: 8px;
+    margin-bottom: 8px;
+  }
+  .work-day .work-day-panel > p {
+    flex-basis: 100%;
+    margin: 0;
+  }
+  .work-day .work-day-panel label {
+    font-size: 15px;
+    min-width: 0;
+  }
+  .work-day .work-day-fields {
+    flex: 4 1 0;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .work-day .work-day-fields2 {
+    flex: 2.4 1 0;
+    flex-wrap: nowrap;
+    gap: 8px;
+    margin-top: 0;
+  }
+  .work-day .work-day-fields2 input[type='number'] {
+    width: 76px;
+  }
+  .work-day .work-day-fields2 label:nth-of-type(3) {
+    min-width: 6rem;
+  }
+  .work-day .work-day-fields2 label,
+  .work-day .work-day-fields2 button {
+    white-space: nowrap;
+  }
+  .work-day .work-day-hint {
+    display: none;
+  }
+  .work-day .work-day-meals {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    align-items: start;
+  }
+  .work-day .work-day-meals table {
+    table-layout: fixed;
+    font-size: 15px;
+  }
+  .work-day .work-day-meals th,
+  .work-day .work-day-meals td {
+    padding: 3px 5px;
+    font-size: 15px;
+    overflow-wrap: anywhere;
+  }
+  .work-day .work-day-meals th:nth-child(1) {
+    width: 24%;
+  }
+  .work-day .work-day-meals th:nth-child(2) {
+    width: 22%;
+  }
+  .work-day .work-day-meals th:nth-child(3) {
+    width: 14%;
+  }
+  .work-day .work-day-meals th:nth-child(4) {
+    width: 17%;
+  }
+  .work-day .work-day-meals th:nth-child(5) {
+    width: 23%;
+  }
+}
