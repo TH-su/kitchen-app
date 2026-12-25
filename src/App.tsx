@@ -46,6 +46,14 @@ function Tab({ to, children }: { to: string; children: ReactNode }) {
 function Nav() {
   return (
     <nav className="bg-white border-b flex gap-1 px-2 overflow-x-auto print:hidden">
+      {/* 介護ツールのメニューへ戻る（2026-12-25 本人の指示）。書きかけがある時はほかのタブと同じく確かめる */}
+      <a
+        href="../care-tools/"
+        onClick={guardLeave}
+        className="inline-flex items-center whitespace-nowrap shrink-0 min-h-[44px] px-3 sm:px-4 text-[15px] font-medium border-b-2 border-transparent text-slate-700"
+      >
+        ⌂ メニュー
+      </a>
       <Tab to="/">献立一覧</Tab>
       <Tab to="/days">作業指示書</Tab>
       <Tab to="/work-print">作業指示書印刷</Tab>
