@@ -76,7 +76,7 @@ export default function StaffWeekPage() {
     <div>
       {/* 操作パネル（印刷では非表示） */}
       <div className="bg-white border rounded p-3 mb-4 flex flex-wrap items-end gap-3 print:hidden">
-        <button onClick={() => nav('/kondate')} className="text-emerald-700 text-sm min-h-[40px] px-2 mr-2">
+        <button onClick={() => nav('/kondate')} className="text-emerald-700 text-sm min-h-[44px] px-2 mr-2">
           ← 献立掲示へ
         </button>
         <label className="text-sm">
@@ -101,13 +101,13 @@ export default function StaffWeekPage() {
         </label>
         <button
           onClick={() => setWeekStart(mondayOf(pick))}
-          className="bg-emerald-600 text-white text-sm rounded px-4 min-h-[40px]"
+          className="bg-emerald-600 text-white text-sm rounded px-4 min-h-[44px]"
         >
           表示
         </button>
         <button
           onClick={() => window.print()}
-          className="bg-amber-600 text-white text-sm rounded px-4 min-h-[40px]"
+          className="bg-white border border-emerald-600 text-emerald-700 text-sm rounded px-4 min-h-[44px] hover:bg-emerald-50"
         >
           職員確認用 印刷（A4横）
         </button>
@@ -118,7 +118,7 @@ export default function StaffWeekPage() {
 
       {weeks === 2 && (
         <p className="text-sm text-slate-600 mb-3 print:hidden bg-slate-50 border border-slate-200 rounded px-3 py-2">
-          🖨 2ページ（表＝1週目／裏＝2週目）で出力します。印刷ダイアログで「両面」を選ぶとA4用紙1枚に収まります。
+          2ページ（表＝1週目／裏＝2週目）で出力します。印刷ダイアログで「両面」を選ぶとA4用紙1枚に収まります。
         </p>
       )}
 

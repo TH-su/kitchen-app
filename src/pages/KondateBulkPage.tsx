@@ -66,16 +66,16 @@ export default function KondateBulkPage() {
         <button
           onClick={() => setRange({ s: start, e: end })}
           disabled={start > end}
-          className="bg-emerald-600 text-white text-sm rounded px-4 min-h-[40px] disabled:opacity-50"
+          className="bg-emerald-600 text-white text-sm rounded px-4 min-h-[44px] disabled:opacity-50"
         >
           表示
         </button>
-        <button onClick={() => window.print()} className="bg-amber-600 text-white text-sm rounded px-4 min-h-[40px]">
+        <button onClick={() => window.print()} className="bg-white border border-emerald-600 text-emerald-700 text-sm rounded px-4 min-h-[44px] hover:bg-emerald-50">
           一括印刷（A3横）
         </button>
         <button
           onClick={() => nav('/staff-week')}
-          className="bg-white border border-emerald-600 text-emerald-700 text-sm rounded px-4 min-h-[40px] hover:bg-emerald-50"
+          className="bg-white border border-emerald-600 text-emerald-700 text-sm rounded px-4 min-h-[44px] hover:bg-emerald-50"
         >
           職員確認用（週間A4横）
         </button>
