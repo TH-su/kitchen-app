@@ -113,17 +113,17 @@ function AppShell() {
             to="/staff-master"
             onClick={guardLeave}
             title="職員マスタ（検食者・調理員の候補）"
-            className={({ isActive }) => `text-sm whitespace-nowrap ${isActive ? 'font-bold underline' : ''}`}
+            className={({ isActive }) => `inline-flex items-center justify-center min-h-[44px] min-w-[44px] text-sm whitespace-nowrap ${isActive ? 'font-bold underline' : ''}`}
           >
-            👤 職員
+            職員
           </NavLink>
           <NavLink
             to="/ws-settings"
             onClick={guardLeave}
             title="連携設定"
-            className={({ isActive }) => `text-sm whitespace-nowrap ${isActive ? 'font-bold underline' : ''}`}
+            className={({ isActive }) => `inline-flex items-center justify-center min-h-[44px] min-w-[44px] text-sm whitespace-nowrap ${isActive ? 'font-bold underline' : ''}`}
           >
-            ⚙ 連携
+            連携
           </NavLink>
           <LoginBar />
         </div>

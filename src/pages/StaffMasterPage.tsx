@@ -11,7 +11,7 @@ import { REPORT_INSPECTORS, REPORT_COOKS } from '../lib/facility'
 import { useAuth } from '../hooks/useAuth'
 import { errText } from '../lib/errText'
 
-// 検食簿・給食日誌の職員マスタ。/staff-master（認証ゲート内・ヘッダーの「👤 職員」から）。
+// 検食簿・給食日誌の職員マスタ。/staff-master（認証ゲート内・ヘッダーの「職員」から）。
 //
 // 候補の確定仕様: 調理担当者＝調理員のみ／検食者＝検食者＋調理員。
 // マイグレーション 0007 未適用なら案内を出し、施設設定(env)の候補で運用を続ける（画面は壊さない）。
