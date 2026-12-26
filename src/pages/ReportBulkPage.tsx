@@ -29,7 +29,7 @@ function enumerateDates(s: string, e: string): string[] {
 }
 
 const BTN = 'whitespace-nowrap min-h-[44px] px-3 rounded border bg-white text-slate-700 text-sm hover:bg-slate-50 disabled:opacity-50'
-const ARROW = 'whitespace-nowrap min-h-[44px] px-2 rounded border bg-white text-slate-700 text-sm hover:bg-slate-50'
+const ARROW = 'whitespace-nowrap min-h-[44px] min-w-[44px] px-2 rounded border bg-white text-slate-700 text-sm hover:bg-slate-50'
 const DATE_INPUT = 'block border rounded px-2 min-h-[44px] text-sm'
 
 export type ReportBulkPageProps = {
@@ -173,7 +173,7 @@ export default function ReportBulkPage({
             type="button"
             aria-pressed={!isEdit}
             onClick={() => goMode('print')}
-            className={`min-h-[44px] px-4 text-sm border-l ${!isEdit ? 'bg-amber-600 text-white' : 'bg-white text-slate-700'}`}
+            className={`min-h-[44px] px-4 text-sm border-l ${!isEdit ? 'bg-emerald-600 text-white' : 'bg-white text-slate-700'}`}
           >
             印刷（期間）
           </button>
@@ -243,7 +243,7 @@ export default function ReportBulkPage({
             >
               表示
             </button>
-            <button onClick={() => window.print()} className="bg-amber-600 text-white text-sm rounded px-4 min-h-[44px]">
+            <button onClick={() => window.print()} className="bg-white border border-emerald-600 text-emerald-700 text-sm rounded px-4 min-h-[44px] hover:bg-emerald-50">
               {title}印刷（期間）
             </button>
             {authEditable && (

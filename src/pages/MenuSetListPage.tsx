@@ -90,9 +90,9 @@ export default function MenuSetListPage() {
           onClick={() => window.print()}
           disabled={items.length === 0}
           title="表示中のカテゴリの献立一覧をA4縦で印刷します"
-          className="inline-flex items-center justify-center px-4 min-h-[44px] rounded-full text-sm font-medium bg-amber-600 text-white hover:bg-amber-700 disabled:opacity-50"
+          className="inline-flex items-center justify-center px-4 min-h-[44px] rounded-full text-sm font-medium bg-white border border-emerald-300 text-emerald-700 hover:bg-emerald-50 disabled:opacity-50"
         >
-          🖨 印刷（A4縦）
+          印刷（A4縦）
         </button>
       </div>
       {(catError || error) && <p className="text-red-600 text-sm mb-2 print:hidden">エラー: {catError || error}</p>}
