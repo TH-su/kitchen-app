@@ -13,6 +13,7 @@ import Nisshi from './reports/Nisshi'
 import Kondate from './reports/Kondate'
 import { confirmLeave } from '../lib/unsavedGuard'
 import { errText } from '../lib/errText'
+import { isMonth, monthOf } from '../lib/date'
 
 const TABS = [
   { key: 'work', label: '作業指示書' },
@@ -127,7 +128,7 @@ export default function DayLayout() {
         </p>
       )}
       <div className="flex items-center gap-1 mb-3 print:hidden flex-wrap">
-        <button onClick={() => go('/days')} className="text-emerald-700 text-sm min-h-[40px] px-2 mr-2">
+        <button onClick={() => go(isMonth(monthOf(date)) ? `/days?month=${monthOf(date)}` : '/days')} className="text-emerald-700 text-sm min-h-[40px] px-2 mr-2">
           ← 一覧
         </button>
         {TABS.map((t) => (

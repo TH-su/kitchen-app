@@ -38,3 +38,27 @@ export function slashDateWd(iso: string): string {
   if (dt.getMonth() !== mo - 1 || dt.getDate() !== d) return iso // 2/30 等の月繰上りを検出し原文返し
   return `${y}/${String(mo).padStart(2, '0')}/${String(d).padStart(2, '0')}（${WD[dt.getDay()]}）`
 }
+
+// ---- 月（'YYYY-MM'）の計算。作業指示書の「登録済みの日」を月ごとに出すために使う（2026-12-28） ----
+// 2000年代だけを受ける（アドレスに極端な年が書かれても、月の並べ出しが終わらなくならないように）
+export function isMonth(v: string | null | undefined): v is string {
+  return /^20\d{2}-(0[1-9]|1[0-2])$/.test(v ?? '')
+}
+export function monthOf(iso: string): string {
+  return iso.slice(0, 7)
+}
+export function shiftMonth(month: string, n: number): string {
+  const [y, m] = month.split('-').map(Number)
+  const dt = new Date(y, m - 1 + n, 1)
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`
+}
+// from〜to の月を新しい順に並べる（from > to なら空）
+export function monthsDesc(from: string, to: string): string[] {
+  const out: string[] = []
+  for (let cur = to; cur >= from; cur = shiftMonth(cur, -1)) out.push(cur)
+  return out
+}
+export function monthLabel(month: string): string {
+  const [y, m] = month.split('-').map(Number)
+  return `${y}年${m}月`
+}
