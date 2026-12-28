@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { monthOf, shiftMonth } from './date'
 import type { KenshokuRecord, NisshiRecord } from './reports'
 
 const one = (v: unknown): any => (Array.isArray(v) ? v[0] ?? null : v ?? null)
@@ -35,7 +36,8 @@ export interface DailyMenuListItem {
   snack: string | null
 }
 
-export async function fetchDailyMenus(): Promise<DailyMenuListItem[]> {
+// 1か月分（'YYYY-MM'）。新しい200日分だけを読んでいた時は、それより前の日が一覧に出なかった（2026-12-28）
+export async function fetchDailyMenusOfMonth(month: string): Promise<DailyMenuListItem[]> {
   const { data, error } = await supabase
     .from('daily_menus')
     .select(
@@ -43,8 +45,9 @@ export async function fetchDailyMenus(): Promise<DailyMenuListItem[]> {
        breakfast:menu_sets!daily_menus_breakfast_set_fkey(code), lunch:menu_sets!daily_menus_lunch_set_fkey(code),
        dinner:menu_sets!daily_menus_dinner_set_fkey(code), snack:dishes!daily_menus_snack_dish_fkey(name)`
     )
+    .gte('menu_date', `${month}-01`)
+    .lt('menu_date', `${shiftMonth(month, 1)}-01`)
     .order('menu_date', { ascending: false })
-    .limit(200)
   if (error) throw error
   return (data ?? []).map((r: any) => ({
     id: r.id,
@@ -55,6 +58,17 @@ export async function fetchDailyMenus(): Promise<DailyMenuListItem[]> {
     dinner: one(r.dinner)?.code ?? null,
     snack: one(r.snack)?.name ?? null,
   }))
+}
+
+// 登録のある最初の月と最後の月（1件も無ければ null）
+export async function fetchDailyMenuMonthSpan(): Promise<{ first: string; last: string } | null> {
+  const edge = async (ascending: boolean) => {
+    const { data, error } = await supabase.from('daily_menus').select('menu_date').order('menu_date', { ascending }).limit(1)
+    if (error) throw error
+    return (data?.[0] as { menu_date: string } | undefined)?.menu_date ?? null
+  }
+  const [first, last] = await Promise.all([edge(true), edge(false)])
+  return first && last ? { first: monthOf(first), last: monthOf(last) } : null
 }
 
 // ---------- 詳細（作業指示書） ----------
